@@ -53,7 +53,7 @@ export function stepAbilities(
     if (sw.kind === 'escapement_lever' || sw.kind === 'bell_switch') {
       const touchR = sw.kind === 'escapement_lever' ? 1.18 : sw.radius + 0.65;
       const touched = [p1, p2].some(
-        (p) => !p.dead && dist2D(p.x, p.z, sw.x, sw.z) <= touchR && Math.abs(p.y - sw.y) < 1.5
+        (p) => !p.dead && !p.portalEntered && dist2D(p.x, p.z, sw.x, sw.z) <= touchR && Math.abs(p.y - sw.y) < 1.5
       );
       if (touched && !sw.active && sw.cooldown <= 0) {
         sw.active = true;
@@ -157,7 +157,7 @@ export function findNailAim3D(
 }
 
 function stepNailAbility(world: WorldState, p: PlayerState, input: InputState): void {
-  if (p.dead) return;
+  if (p.dead || p.portalEntered) return;
 
   // Skill 2: Recall nails (+ fluid 3D Dash when actively steering!)
   if (input.skill2Pressed && p.skill2Cooldown <= 0) {
@@ -462,7 +462,7 @@ export function findNearestHookableNail3D(world: WorldState, p: PlayerState): Na
 }
 
 function stepHammerAbility(world: WorldState, p: PlayerState, input: InputState): void {
-  if (p.dead) return;
+  if (p.dead || p.portalEntered) return;
 
   // Skill 2: 3D Dash
   if (input.skill2Pressed) {
@@ -612,7 +612,7 @@ function stepHammerAbility(world: WorldState, p: PlayerState, input: InputState)
 function stepGrappleSwing3D(world: WorldState, p: PlayerState, input: InputState, dt: number): void {
   if (!p.hookedNailId) return;
   const nail = world.nails.find((n) => n.id === p.hookedNailId && !n.recalling);
-  if (!nail || p.dead) {
+  if (!nail || p.dead || p.portalEntered) {
     p.hookedNailId = null;
     p.hookTimer = 0;
     return;
@@ -665,7 +665,10 @@ function stepMagnetAbility(
   ];
 
   for (const [p, inp] of pairs) {
-    if (p.dead) continue;
+    if (p.dead || p.portalEntered) {
+      p.magActive = false;
+      continue;
+    }
     p.magActive = inp.skill1;
     if (inp.skill2Pressed && p.skill2Cooldown <= 0) {
       p.polarity = p.polarity === 'N' ? 'S' : 'N';
@@ -675,7 +678,7 @@ function stepMagnetAbility(
   }
 
   const d = dist3D(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
-  if (!p1.dead && !p2.dead && d < MAG_RANGE && (p1.magActive || p2.magActive)) {
+  if (!p1.dead && !p2.dead && !p1.portalEntered && !p2.portalEntered && d < MAG_RANGE && (p1.magActive || p2.magActive)) {
     const samePole = p1.polarity === p2.polarity;
     if (samePole) {
       // Same-Pole 3D Repel Super-Launch!
@@ -739,7 +742,7 @@ function stepMagnetAbility(
 
   // Player-to-3D Magnetic Bridges, Gondolas, Gates & Lifts
   for (const [p, inp] of pairs) {
-    if (p.dead || !inp.skill1) continue;
+    if (p.dead || p.portalEntered || !inp.skill1) continue;
     for (const plat of world.platforms) {
       if (plat.kind !== 'mag_block' && plat.kind !== 'mag_gate') continue;
       if (dist3D(p.x, p.y, p.z, plat.x, plat.y, plat.z) > MAG_BLOCK_RANGE) continue;
@@ -769,7 +772,7 @@ function stepMagnetAbility(
 
 // ---------- Chapter 3: 3D Time Rewind & Holographic Clone ----------
 function stepTimeAbility(world: WorldState, p: PlayerState, input: InputState, dt: number): void {
-  p.rewinding = !p.dead && input.skill1;
+  p.rewinding = !p.dead && !p.portalEntered && input.skill1;
   if (p.rewinding && input.skill1Pressed) {
     world.events.push({ type: 'time_rewind', x: p.x, y: p.y + 1, z: p.z, role: 'p1' });
     awardSynergy(world, 'p1');
@@ -805,7 +808,7 @@ function stepTimeAbility(world: WorldState, p: PlayerState, input: InputState, d
 
 function stepCloneAbility(world: WorldState, p: PlayerState, input: InputState, dt: number): void {
   if (world.clone) world.clone.pulse += dt * 4.5;
-  if (p.dead) return;
+  if (p.dead || p.portalEntered) return;
 
   if (input.skill2Pressed) {
     if (world.clone) {

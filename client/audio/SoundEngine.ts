@@ -406,6 +406,11 @@ export class SoundEngine {
           this.tone(f, f, 0.32, 'sine', 0.12, this.sfxGain, i * 0.07, true)
         );
         break;
+      case 'portal_enter':
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) =>
+          this.tone(f, f * 1.02, 0.34, 'sine', 0.13, this.sfxGain, i * 0.055, true)
+        );
+        break;
       case 'collect_spark':
         this.tone(880 * j, 1318.5 * j, 0.16, 'sine', 0.1, this.sfxGain, 0, true);
         break;

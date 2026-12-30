@@ -28,15 +28,15 @@ export const CHAPTER1_SHED: LevelDef = {
     { id: 'z1_deck', x: 0, y: 0, z: 10.5, w: 12.0, h: 1.6, d: 17.0, kind: 'solid', material: 'wood' },
     { id: 'z1_arcade_deck', x: -10.0, y: 0, z: 14.5, w: 6.4, h: 1.2, d: 8.4, kind: 'solid', material: 'wood' },
 
-    // Warmup Cracked Glass + Zone 1 Co-op Dual-Lock Gate (Hammer × High Star-Bullseye!)
-    { id: 'z1_glass', x: 0, y: 3.3, z: 10.8, w: 12.0, h: 3.3, d: 0.75, kind: 'cracked_glass', material: 'glass' },
+    // Warmup Towering Cracked Glass + Zone 1 Co-op Dual-Lock Gate (Hammer × High Star-Bullseye!)
+    { id: 'z1_glass', x: 0, y: 6.4, z: 10.8, w: 12.6, h: 6.4, d: 0.75, kind: 'cracked_glass', material: 'glass' },
     {
       id: 'z1_coop_gate',
       x: 0,
-      y: 4.5,
+      y: 6.4,
       z: 6.2,
-      w: 12.0,
-      h: 4.5,
+      w: 12.6,
+      h: 6.4,
       d: 0.85,
       kind: 'gate',
       material: 'iron',
@@ -64,6 +64,7 @@ export const CHAPTER1_SHED: LevelDef = {
       speed: 1.38,
     },
     { id: 'z2_ne_deck', x: 15.2, y: 3.6, z: -16.8, w: 9.6, h: 1.6, d: 7.6, kind: 'solid', material: 'wood' },
+    { id: 'z2_glass', x: 15.2, y: 10.0, z: -15.3, w: 10.2, h: 6.4, d: 0.75, kind: 'cracked_glass', material: 'glass' },
 
     // Climb UP & WEST (-X) to Story 3 North Mezzanine (Y = 7.8m!) + Optional Nail-Climb Wall
     { id: 'z2_climb_wall', x: 9.6, y: 8.4, z: -19.8, w: 2.6, h: 5.2, d: 0.9, kind: 'wood_wall', material: 'wood' },
@@ -71,11 +72,11 @@ export const CHAPTER1_SHED: LevelDef = {
     {
       id: 'z2_gate',
       x: 0.4,
-      y: 12.3,
+      y: 14.2,
       z: -16.8,
       w: 0.9,
-      h: 4.5,
-      d: 7.6,
+      h: 6.4,
+      d: 8.2,
       kind: 'gate',
       material: 'iron',
       linkedSwitchId: 'sw_z2_gate',
@@ -99,7 +100,7 @@ export const CHAPTER1_SHED: LevelDef = {
 
     // Turn 90° SOUTH (+Z): West High-Altitude Sky-Staircase (Y = 8.5m -> 10.5m -> 12.5m -> 14.4m!)
     { id: 'z3_west_step1', x: -16.0, y: 10.5, z: -7.6, w: 5.0, h: 1.0, d: 4.2, kind: 'solid', material: 'wood' },
-    { id: 'z3_west_step2', x: -16.0, y: 12.5, z: -2.2, w: 5.0, h: 1.0, d: 4.2, kind: 'solid', material: 'wood' },
+    { id: 'z3_west_step2', x: -16.0, y: 12.5, z: -2.2, w: 5.0, h: 1.0, d: 4.2, kind: 'wood_slider', material: 'wood', axis: 'x', range: 2.2, speed: 1.28 },
     { id: 'z3_sw_skydeck', x: -14.8, y: 14.4, z: 4.2, w: 7.2, h: 1.4, d: 6.4, kind: 'solid', material: 'wood' },
 
     // Turn 90° EAST (+X): Final Sky Grapple across Central Atrium onto Story 4 Floating Attic Sanctuary (Y = 14.8m!)
@@ -117,15 +118,15 @@ export const CHAPTER1_SHED: LevelDef = {
       linkedSwitchId: 'sw_z3_bridge',
     },
     { id: 'z3_summit', x: 5.8, y: 14.8, z: 4.2, w: 12.4, h: 1.6, d: 9.2, kind: 'solid', material: 'wood' },
-    { id: 'z3_glass', x: 4.2, y: 18.2, z: 4.2, w: 0.75, h: 3.4, d: 9.2, kind: 'cracked_glass', material: 'glass' },
+    { id: 'z3_glass', x: 4.2, y: 21.2, z: 4.2, w: 0.75, h: 6.4, d: 9.8, kind: 'cracked_glass', material: 'glass' },
     {
       id: 'z3_coop_gate',
       x: 7.6,
-      y: 19.3,
+      y: 21.2,
       z: 4.2,
       w: 0.85,
-      h: 4.5,
-      d: 9.2,
+      h: 6.4,
+      d: 9.8,
       kind: 'gate',
       material: 'iron',
       linkedSwitchId: 'sw_z3_coop_hammer',
@@ -179,8 +180,21 @@ export const CHAPTER1_SHED: LevelDef = {
       radius: 1.15,
       kind: 'escapement_lever',
       targetIds: ['z2_gate'],
+      pairId: 'z2_mezz',
       sticky: true,
       label: '三层闸门摇杆',
+    },
+    {
+      id: 'sw_z2_target',
+      x: 1.8,
+      y: 11.4,
+      z: -14.2,
+      radius: 1.25,
+      kind: 'nail_target',
+      targetIds: ['z2_gate'],
+      pairId: 'z2_mezz',
+      sticky: true,
+      label: '三层星芒靶（星凛射钉）',
     },
     {
       id: 'sw_z1_bridge',
@@ -231,13 +245,15 @@ export const CHAPTER1_SHED: LevelDef = {
   ],
   hazards: [
     { id: 'saw_east_1', x: 10.3, y: 1.8, z: 3.6, w: 0.35, h: 1.8, d: 2.0, kind: 'sawblade', axis: 'z', range: 2.8, speed: 2.1 },
+    { id: 'saw_east_2', x: 13.8, y: 3.1, z: 3.6, w: 0.35, h: 1.8, d: 2.0, kind: 'sawblade', axis: 'z', range: 2.6, speed: 2.1, phase: Math.PI },
     { id: 'saw_pit_1', x: 15.2, y: 1.4, z: -6.2, w: 2.2, h: 2.0, d: 0.35, kind: 'sawblade', axis: 'x', range: 1.4, speed: 1.9 },
     { id: 'saw_pit_2', x: 18.4, y: 1.4, z: -8.8, w: 2.2, h: 2.0, d: 0.35, kind: 'sawblade', axis: 'x', range: 1.4, speed: 1.9, phase: 1.6 },
     { id: 'saw_west_high', x: -16.0, y: 12.1, z: -4.9, w: 2.0, h: 1.8, d: 0.35, kind: 'sawblade', axis: 'x', range: 2.6, speed: 2.2 },
+    { id: 'saw_west_high2', x: -16.0, y: 13.9, z: 0.4, w: 2.0, h: 1.8, d: 0.35, kind: 'sawblade', axis: 'x', range: 2.6, speed: 2.2, phase: Math.PI },
   ],
   checkpoints: [
     { id: 'cp_1', x: 16.8, y: 3.6, z: 1.5 },
-    { id: 'cp_1b', x: 17.5, y: 3.6, z: -15.0 },
+    { id: 'cp_1b', x: 17.5, y: 3.6, z: -13.9 },
     { id: 'cp_2', x: -0.6, y: 7.8, z: -14.3 },
     { id: 'cp_3', x: -16.0, y: 8.5, z: -13.0 },
     { id: 'cp_4', x: -15.2, y: 14.4, z: 1.8 },
@@ -248,7 +264,9 @@ export const CHAPTER1_SHED: LevelDef = {
     { id: 'c1_spark_2', x: 8.2, y: 2.2, z: 3.6, kind: 'spark' },
     { id: 'c1_spark_2b', x: 12.4, y: 3.4, z: 3.6, kind: 'spark' },
     { id: 'c1_star_1', x: 16.8, y: 4.7, z: -7.5, kind: 'star_gear' },
+    { id: 'c1_spark_ne', x: 15.2, y: 4.6, z: -16.8, kind: 'spark' },
     { id: 'c1_star_2', x: 6.2, y: 8.8, z: -15.2, kind: 'star_gear' },
+    { id: 'c1_spark_mezz', x: 3.0, y: 8.8, z: -16.8, kind: 'spark' },
     { id: 'c1_spark_3', x: -16.0, y: 11.8, z: -7.6, kind: 'spark' },
     { id: 'c1_spark_4', x: -16.0, y: 13.6, z: -2.2, kind: 'spark' },
     { id: 'c1_star_3', x: 2.5, y: 15.9, z: 2.0, kind: 'star_gear' },

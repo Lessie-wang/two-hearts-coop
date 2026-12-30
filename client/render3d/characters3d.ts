@@ -285,6 +285,14 @@ export function updateCharacterRig(
   const isP1 = rig.role === 'p1';
   const kit: AbilityKit = world.abilityKit;
 
+  if (p.portalEntered) {
+    rig.root.visible = false;
+    rig.shadow.visible = false;
+    rig.bubble.visible = false;
+    return;
+  }
+  rig.root.visible = true;
+
   if (p.dead) {
     const cp = p.checkpoint;
     const targetX = cp.x;

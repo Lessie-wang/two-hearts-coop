@@ -9,7 +9,9 @@ export interface DioramaEnvironment {
   animatedGears: Array<{ obj: THREE.Object3D; speed: number }>;
   swayingBulbs: Array<{ group: THREE.Group; phase: number }>;
   auroraMesh: THREE.Mesh | null;
+  auroraMesh2: THREE.Mesh | null;
   snowParticles: THREE.Points | null;
+  ambientMotes: THREE.Points | null;
   pendulum: THREE.Group | null;
 }
 
@@ -71,7 +73,9 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
   const animatedGears: Array<{ obj: THREE.Object3D; speed: number }> = [];
   const swayingBulbs: Array<{ group: THREE.Group; phase: number }> = [];
   let auroraMesh: THREE.Mesh | null = null;
+  let auroraMesh2: THREE.Mesh | null = null;
   let snowParticles: THREE.Points | null = null;
+  let ambientMotes: THREE.Points | null = null;
   let pendulum: THREE.Group | null = null;
 
   const skyDome = createSkyDome(theme);
@@ -120,6 +124,10 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
     const frameVBox = new THREE.BoxGeometry(0.45, 5.6, 0.25);
     const shaftPlane = new THREE.PlaneGeometry(22, 6.2);
     const shelfBox = new THREE.BoxGeometry(4.6, 1.0, 7.2);
+    const toyBlockGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+    const toySpoolGeo = new THREE.CylinderGeometry(0.85, 0.85, 1.6, 12);
+    const toyCoralGeos: THREE.BufferGeometry[] = [];
+    const toyTealGeos: THREE.BufferGeometry[] = [];
     const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xffc864, emissiveIntensity: 1.8 });
     const propCycle = ['WorkTable', 'ToolShelf', 'ToolboxProp', 'WoodBarrel'] as const;
 
@@ -139,6 +147,14 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
       if (i % 2 === 0) {
         for (const side of [-1, 1]) {
           shelfGeos.push(prepGeoForMerge(shelfBox, side * 23.4, -3.5, coord));
+          // Upper-level workshop shelves (Y=7.5m & Y=15.0m) + colorful oversized toy blocks/spools!
+          shelfGeos.push(prepGeoForMerge(shelfBox, side * 23.6, 7.5, coord));
+          shelfGeos.push(prepGeoForMerge(shelfBox, side * 23.6, 15.0, coord));
+          toyCoralGeos.push(prepGeoForMerge(toyBlockGeo, side * 23.4, 8.75, coord - 1.5, 0, 0.25 * side, 0));
+          toyTealGeos.push(prepGeoForMerge(toySpoolGeo, side * 23.4, 8.8, coord + 1.6));
+          toyTealGeos.push(prepGeoForMerge(toyBlockGeo, side * 23.4, 16.25, coord + 1.2, 0, -0.3 * side, 0));
+          toyCoralGeos.push(prepGeoForMerge(toySpoolGeo, side * 23.4, 16.3, coord - 1.6));
+
           const propHolder = new THREE.Group();
           propHolder.position.set(side * 23.2, -2.95, coord);
           propHolder.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
@@ -165,7 +181,11 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
     frameVBox.dispose();
     shaftPlane.dispose();
     shelfBox.dispose();
+    toyBlockGeo.dispose();
+    toySpoolGeo.dispose();
 
+    const toyCoralMat = new THREE.MeshStandardMaterial({ color: 0xff8a75, roughness: 0.6 });
+    const toyTealMat = new THREE.MeshStandardMaterial({ color: 0x5ccfd9, roughness: 0.6 });
     for (const m of [
       buildMergedStaticMesh(plasterGeos, wallPlaster),
       buildMergedStaticMesh(wainscotGeos, wainscotMat),
@@ -173,9 +193,27 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
       buildMergedStaticMesh(winGeos, windowGlow),
       buildMergedStaticMesh(beamGeos, sunbeamMat),
       buildMergedStaticMesh(shelfGeos, mats.wood),
+      buildMergedStaticMesh(toyCoralGeos, toyCoralMat),
+      buildMergedStaticMesh(toyTealGeos, toyTealMat),
     ]) {
       if (m) group.add(m);
     }
+
+    // Soft rising sunlit dust motes
+    const moteCount = 96;
+    const mPos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      mPos[i * 3] = (Math.random() - 0.5) * 44;
+      mPos[i * 3 + 1] = Math.random() * 24 - 2;
+      mPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    }
+    const mGeo = new THREE.BufferGeometry();
+    mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+    ambientMotes = new THREE.Points(
+      mGeo,
+      new THREE.PointsMaterial({ color: 0xffe9a6, size: 0.22, transparent: true, opacity: 0.72, depthWrite: false })
+    );
+    group.add(ambientMotes);
   } else if (theme === 'snowglobe') {
     const snowGeos: THREE.BufferGeometry[] = [
       prepGeoForMerge(new THREE.CircleGeometry(78, 32), 0, -5.8, 0, -Math.PI / 2, 0, 0),
@@ -209,7 +247,22 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
     auroraMesh.position.set(0, 27, 0);
     group.add(auroraMesh);
 
+    auroraMesh2 = new THREE.Mesh(
+      new THREE.CylinderGeometry(46, 52, 12, 24, 1, true, 1.2, Math.PI * 1.4),
+      new THREE.MeshBasicMaterial({
+        color: 0x7c9eff,
+        transparent: true,
+        opacity: 0.2,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    auroraMesh2.position.set(0, 32, 0);
+    group.add(auroraMesh2);
+
     const hillProto = new THREE.CylinderGeometry(5.0, 7.8, 5.6, 12);
+    const spireProto = new THREE.ConeGeometry(1.9, 13.5, 6);
+    const iceSpireGeos: THREE.BufferGeometry[] = [];
     for (let i = 0; i < 8; i++) {
       const ang = (i / 8) * Math.PI * 2;
       const rad = 25.5 + (i % 2) * 2.5;
@@ -218,6 +271,10 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
       const yBase = (i % 3) * 2.2 - 1.0;
 
       snowGeos.push(prepGeoForMerge(hillProto, hx, yBase - 2.8, hz));
+      const sang = ang + Math.PI / 8;
+      iceSpireGeos.push(
+        prepGeoForMerge(spireProto, Math.cos(sang) * 29.0, 4.5 + (i % 2) * 2.0, Math.sin(sang) * 29.0, 0.08 * (i % 2 ? 1 : -1), sang, 0.06)
+      );
 
       const treeHolder = new THREE.Group();
       treeHolder.position.set(hx * 0.94, yBase, hz * 0.94);
@@ -233,9 +290,15 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
       }
     }
     hillProto.dispose();
+    spireProto.dispose();
 
     const mergedSnow = buildMergedStaticMesh(snowGeos, mats.snow);
     if (mergedSnow) group.add(mergedSnow);
+    const mergedSpires = buildMergedStaticMesh(
+      iceSpireGeos,
+      new THREE.MeshStandardMaterial({ color: 0xaee6ff, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.72 })
+    );
+    if (mergedSpires) group.add(mergedSpires);
 
     const count = 160;
     const positions = new Float32Array(count * 3);
@@ -264,6 +327,36 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
     nsProto.dispose();
     const mergedWalls = buildMergedStaticMesh(wallGeos, towerWallMat);
     if (mergedWalls) group.add(mergedWalls);
+
+    // 4 Giant Glowing Golden Clock-Dial Halos mounted high on the 4 tower walls
+    const dialGeo = new THREE.TorusGeometry(6.8, 0.32, 8, 36);
+    const dialGeos: THREE.BufferGeometry[] = [
+      prepGeoForMerge(dialGeo, 0, 14.2, -24.6),
+      prepGeoForMerge(dialGeo, 0, 14.2, 24.6),
+      prepGeoForMerge(dialGeo, -24.6, 14.2, 0, 0, Math.PI / 2, 0),
+      prepGeoForMerge(dialGeo, 24.6, 14.2, 0, 0, Math.PI / 2, 0),
+    ];
+    dialGeo.dispose();
+    const mergedDials = buildMergedStaticMesh(
+      dialGeos,
+      new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xc98a24, emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.3 })
+    );
+    if (mergedDials) group.add(mergedDials);
+
+    const sparkCount = 90;
+    const sPos = new Float32Array(sparkCount * 3);
+    for (let i = 0; i < sparkCount; i++) {
+      sPos[i * 3] = (Math.random() - 0.5) * 44;
+      sPos[i * 3 + 1] = Math.random() * 24 - 2;
+      sPos[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    }
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+    ambientMotes = new THREE.Points(
+      sGeo,
+      new THREE.PointsMaterial({ color: 0xffd97d, size: 0.24, transparent: true, opacity: 0.75, depthWrite: false })
+    );
+    group.add(ambientMotes);
 
     for (let i = 0; i < 8; i++) {
       const ang = (i / 8) * Math.PI * 2;
@@ -304,6 +397,10 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
     const trimGeos: THREE.BufferGeometry[] = [];
     const wallProto = new THREE.BoxGeometry(15.5, 14, 0.9);
     const postProto = new THREE.BoxGeometry(1.1, 13, 1.1);
+    const lanternPostGeo = new THREE.CylinderGeometry(0.14, 0.18, 2.8, 8);
+    const lanternBulbGeo = new THREE.SphereGeometry(0.32, 10, 10);
+    const lanternPostGeos: THREE.BufferGeometry[] = [];
+    const lanternBulbGeos: THREE.BufferGeometry[] = [];
 
     for (let i = 0; i < 8; i++) {
       const ang = (i / 8) * Math.PI * 2;
@@ -313,6 +410,8 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
         prepGeoForMerge(wallProto, Math.cos(ang) * 21.5, 5.5, -3.5 + Math.sin(ang) * 21.5, 0, -ang + Math.PI / 2, 0)
       );
       trimGeos.push(prepGeoForMerge(postProto, rx, 5.0, rz));
+      lanternPostGeos.push(prepGeoForMerge(lanternPostGeo, Math.cos(ang) * 13.4, 1.4, -3.5 + Math.sin(ang) * 13.4));
+      lanternBulbGeos.push(prepGeoForMerge(lanternBulbGeo, Math.cos(ang) * 13.4, 2.95, -3.5 + Math.sin(ang) * 13.4));
 
       if (i % 2 === 0) {
         const pHolder = new THREE.Group();
@@ -335,9 +434,13 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
     }
     wallProto.dispose();
     postProto.dispose();
+    lanternPostGeo.dispose();
+    lanternBulbGeo.dispose();
     for (const m of [
       buildMergedStaticMesh(wallGeos, atticWallMat),
       buildMergedStaticMesh(trimGeos, mats.woodTrim),
+      buildMergedStaticMesh(lanternPostGeos, mats.brushedBrass),
+      buildMergedStaticMesh(lanternBulbGeos, new THREE.MeshBasicMaterial({ color: 0xffdf91 })),
     ]) {
       if (m) group.add(m);
     }
@@ -349,7 +452,9 @@ export function buildDioramaEnvironment(theme: ChapterTheme, mats: PBRMaterialBa
     animatedGears,
     swayingBulbs,
     auroraMesh,
+    auroraMesh2,
     snowParticles,
+    ambientMotes,
     pendulum,
   };
 }
@@ -373,6 +478,20 @@ export function updateDioramaEnvironment(
     const mat = env.auroraMesh.material as THREE.MeshBasicMaterial;
     mat.opacity = 0.24 + Math.sin(time * 1.2) * 0.08;
     env.auroraMesh.rotation.y = Math.sin(time * 0.15) * 0.12;
+  }
+  if (env.auroraMesh2) {
+    const mat2 = env.auroraMesh2.material as THREE.MeshBasicMaterial;
+    mat2.opacity = 0.18 + Math.cos(time * 0.95) * 0.06;
+    env.auroraMesh2.rotation.y = -Math.sin(time * 0.12) * 0.16;
+  }
+  if (env.ambientMotes) {
+    const pos = env.ambientMotes.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      let y = pos.getY(i) + dt * 0.45;
+      if (y > 22) y = -2;
+      pos.setY(i, y);
+    }
+    pos.needsUpdate = true;
   }
   if (env.pendulum) {
     env.pendulum.rotation.z = Math.sin(time * 1.35) * 0.34;

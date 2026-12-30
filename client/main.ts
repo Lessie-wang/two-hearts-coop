@@ -757,6 +757,16 @@ class TwoHeartsApp {
         }
         stepSimulation(this.world, in1, in2, FIXED_DT);
 
+        if (this.mode === 'solo_switch') {
+          const cur = this.world.players[this.localRole];
+          const otherRole: Role = this.localRole === 'p1' ? 'p2' : 'p1';
+          if (cur.portalEntered && !this.world.players[otherRole].portalEntered) {
+            this.localRole = otherRole;
+            this.input.setActiveCameraRole(otherRole);
+            this.ui.showToast(otherRole === 'p2' ? '星凛已进门 · 切换小梅' : '小梅已进门 · 切换星凛');
+          }
+        }
+
         if (this.world.arcadeTriggerChapter) {
           this.input.resetCameras();
           this.world = createWorld(this.world.arcadeTriggerChapter);

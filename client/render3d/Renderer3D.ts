@@ -421,21 +421,23 @@ export class Renderer3D {
       // TRUE IT-TAKES-TWO DUAL SPLIT-SCREEN: Left = Cody 3rd-Person | Right = May 3rd-Person!
       const leftW = Math.floor(this.viewW / 2);
       const rightW = this.viewW - leftW;
+      const p1Follow = world.players.p1.portalEntered && !world.players.p2.portalEntered ? world.players.p2 : world.players.p1;
+      const p2Follow = world.players.p2.portalEntered && !world.players.p1.portalEntered ? world.players.p1 : world.players.p2;
 
-      this.updateChaseCamera(this.camP1, world.players.p1, world, p1Pitch, leftW / this.viewH, dt);
-      this.updateChaseCamera(this.camP2, world.players.p2, world, p2Pitch, rightW / this.viewH, dt);
+      this.updateChaseCamera(this.camP1, p1Follow, world, p1Pitch, leftW / this.viewH, dt);
+      this.updateChaseCamera(this.camP2, p2Follow, world, p2Pitch, rightW / this.viewH, dt);
 
       this.renderer.setScissorTest(true);
 
       this.renderer.setViewport(0, 0, leftW, this.viewH);
       this.renderer.setScissor(0, 0, leftW, this.viewH);
-      this.playerAnchor.set(world.players.p1.x, world.players.p1.y + 1.1, world.players.p1.z);
+      this.playerAnchor.set(p1Follow.x, p1Follow.y + 1.1, p1Follow.z);
       this.worldSync.updateCameraOcclusion(this.camP1.camera.position, this.playerAnchor);
       this.renderer.render(this.scene, this.camP1.camera);
 
       this.renderer.setViewport(leftW, 0, rightW, this.viewH);
       this.renderer.setScissor(leftW, 0, rightW, this.viewH);
-      this.playerAnchor.set(world.players.p2.x, world.players.p2.y + 1.1, world.players.p2.z);
+      this.playerAnchor.set(p2Follow.x, p2Follow.y + 1.1, p2Follow.z);
       this.worldSync.updateCameraOcclusion(this.camP2.camera.position, this.playerAnchor);
       this.renderer.render(this.scene, this.camP2.camera);
 
@@ -448,7 +450,11 @@ export class Renderer3D {
     } else {
       // FULL-SCREEN DEDICATED 3RD-PERSON FOLLOW CAMERA (Ideal for each player's mobile phone online!)
       const activeCam = localRole === 'p1' ? this.camP1 : this.camP2;
-      const activePlayer = world.players[localRole];
+      const partnerRole: Role = localRole === 'p1' ? 'p2' : 'p1';
+      const activePlayer =
+        world.players[localRole].portalEntered && !world.players[partnerRole].portalEntered
+          ? world.players[partnerRole]
+          : world.players[localRole];
       const pitch = localRole === 'p1' ? p1Pitch : p2Pitch;
       this.updateChaseCamera(activeCam, activePlayer, world, pitch, this.viewW / this.viewH, dt);
 
@@ -505,6 +511,24 @@ export class Renderer3D {
       const owner = world.players[vp.role];
       const partnerRole: Role = vp.role === 'p1' ? 'p2' : 'p1';
       const partner = world.players[partnerRole];
+
+      if (owner.portalEntered && !partner.portalEntered) {
+        const waitTxt = '✦ 已进入传送门 · 观战伙伴 (1/2)';
+        ctx.font = '700 12px system-ui, sans-serif';
+        const ww = ctx.measureText(waitTxt).width + 24;
+        const wx = vp.x + (vp.w - ww) / 2;
+        const wy = viewports.length === 2 ? 72 : 48;
+        ctx.fillStyle = 'rgba(14, 34, 28, 0.86)';
+        ctx.strokeStyle = '#5ef2c0';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(wx, wy, ww, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eafff7';
+        ctx.textAlign = 'center';
+        ctx.fillText(waitTxt, vp.x + vp.w / 2, wy + 16);
+      }
 
       // Partner 3D name badge / off-screen directional beacon
       const pTag = this.projectInViewport(partner.x, partner.y + 1.95, partner.z, vp);

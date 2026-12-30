@@ -92,7 +92,8 @@ export function packPlayer(p: PlayerState): CompactPlayerTuple {
     (p.dead ? 2 : 0) |
     (p.polarity === 'S' ? 4 : 0) |
     (p.magActive ? 8 : 0) |
-    (p.rewinding ? 16 : 0);
+    (p.rewinding ? 16 : 0) |
+    (p.portalEntered ? 32 : 0);
   return [
     r2(p.x),
     r2(p.y),
@@ -149,6 +150,7 @@ export function unpackPlayerTuple(
   target.polarity = flags & 4 ? 'S' : 'N';
   target.magActive = Boolean(flags & 8);
   target.rewinding = Boolean(flags & 16);
+  target.portalEntered = Boolean(flags & 32);
   target.respawnTimer = tup[9];
   target.hammerSwingTimer = tup[10];
   target.dashTimer = tup[11];

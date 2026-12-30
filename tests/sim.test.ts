@@ -362,4 +362,43 @@ describe('Online Co-op Delta Compression & 60Hz Client-Side Prediction', () => {
     expect(Math.abs(shift.shiftZ)).toBeLessThan(0.02);
     expect(clientWorld.players.p1.z).toBeCloseTo(predictedAheadZ, 2);
   });
+
+  it('prevents double-jumping over towering 6.4m cracked glass and locks solo player in exit portal', () => {
+    const w = createWorld('ch1_shed');
+    // Place P1 right in front of intact z1_glass (z=10.8, h=6.4m) and try full double jump forward
+    w.players.p1.x = 0;
+    w.players.p1.y = 0;
+    w.players.p1.z = 12.2;
+    w.players.p1.grounded = true;
+    stepSimulation(w, inp({ moveZ: -1, jump: true, jumpPressed: true }), inp(), FIXED_DT);
+    stepN(w, 12, { moveZ: -1, jump: true }, {});
+    // Trigger double jump at apex!
+    stepSimulation(w, inp({ moveZ: -1, jump: true, jumpPressed: true }), inp(), FIXED_DT);
+    stepN(w, 45, { moveZ: -1, jump: true }, {});
+    expect(w.platforms.find((p) => p.id === 'z1_glass')!.intact).toBe(true);
+    expect(w.players.p1.z).toBeGreaterThan(10.8);
+
+    // Solo exit-portal vanish & lock: P1 enters exit_ch1 (9.8, 14.8, 4.2) while P2 is still at spawn
+    const exit = w.portals.find((p) => p.id === 'exit_ch1')!;
+    w.players.p1.x = exit.x;
+    w.players.p1.y = exit.y;
+    w.players.p1.z = exit.z;
+    stepN(w, 3);
+    expect(w.players.p1.portalEntered).toBe(true);
+    expect(w.status).toBe('playing');
+
+    // Attempt to move/jump P1 -> MUST remain locked inside portal!
+    stepN(w, 30, { moveX: -1, moveZ: 1, jump: true, jumpPressed: true }, {});
+    expect(w.players.p1.x).toBeCloseTo(exit.x, 2);
+    expect(w.players.p1.y).toBeCloseTo(exit.y, 2);
+    expect(w.players.p1.z).toBeCloseTo(exit.z, 2);
+
+    // Now P2 enters exit_ch1 -> chapter clears cleanly!
+    w.players.p2.x = exit.x;
+    w.players.p2.y = exit.y;
+    w.players.p2.z = exit.z;
+    stepN(w, 30);
+    expect(w.players.p2.portalEntered).toBe(true);
+    expect(w.status).toBe('cleared');
+  });
 });

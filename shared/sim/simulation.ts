@@ -73,6 +73,7 @@ function makePlayer(role: Role, pos: Vec3, themeMaterial: SurfaceMaterial): Play
     emoteTimer: 0,
     standingPlatformId: null,
     checkpoint: { x: pos.x, y: pos.y, z: pos.z },
+    portalEntered: false,
     score: 0,
     combo: 0,
   };
@@ -182,6 +183,7 @@ export function createWorld(chapterId: ChapterId): WorldState {
 
 export function resetToCheckpoint(world: WorldState): void {
   for (const p of [world.players.p1, world.players.p2]) {
+    if (p.portalEntered) continue;
     p.dead = false;
     p.x = clamp(p.checkpoint.x, -world.boundsX + 1, world.boundsX - 1);
     p.y = p.checkpoint.y + 0.5;
@@ -314,9 +316,29 @@ export function stepSimulation(
     const p2In = !p2.dead && dist2D(p2.x, p2.z, portal.x, portal.z) <= portal.radius && Math.abs(p2.y - portal.y) < 2.0;
 
     if (portal.kind === 'exit') {
-      if (p1In && p2In) {
+      if (p1In && !p1.portalEntered) {
+        p1.portalEntered = true;
+        p1.x = portal.x;
+        p1.y = portal.y;
+        p1.z = portal.z;
+        p1.vx = p1.vy = p1.vz = 0;
+        p1.hookedNailId = null;
+        p1.invulnTimer = 999;
+        world.events.push({ type: 'portal_enter', x: portal.x, y: portal.y + 1.2, z: portal.z, role: 'p1' });
+      }
+      if (p2In && !p2.portalEntered) {
+        p2.portalEntered = true;
+        p2.x = portal.x;
+        p2.y = portal.y;
+        p2.z = portal.z;
+        p2.vx = p2.vy = p2.vz = 0;
+        p2.hookedNailId = null;
+        p2.invulnTimer = 999;
+        world.events.push({ type: 'portal_enter', x: portal.x, y: portal.y + 1.2, z: portal.z, role: 'p2' });
+      }
+      if (p1.portalEntered && p2.portalEntered) {
         world.exitHoldTimer += dt;
-        if (world.exitHoldTimer >= 0.4) {
+        if (world.exitHoldTimer >= 0.35) {
           const def = getLevelDef(world.chapterId);
           world.status = 'cleared';
           world.clearStats = {
@@ -331,8 +353,6 @@ export function stepSimulation(
           };
           world.events.push({ type: 'chapter_clear', x: portal.x, y: portal.y + 1, z: portal.z });
         }
-      } else {
-        world.exitHoldTimer = Math.max(0, world.exitHoldTimer - dt * 1.5);
       }
     } else if (portal.kind === 'arcade' && portal.targetChapter) {
       if ((p1In && in1.skill2Pressed) || (p2In && in2.skill2Pressed)) {

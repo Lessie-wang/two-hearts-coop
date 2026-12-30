@@ -324,6 +324,7 @@ export interface PlayerState {
   emoteTimer: number;
   standingPlatformId: string | null;
   checkpoint: Vec3;
+  portalEntered: boolean;
   score: number;
   combo: number;
 }
@@ -462,6 +463,7 @@ export type SimEventType =
   | 'boss_defeat'
   | 'shockwave'
   | 'emote'
+  | 'portal_enter'
   | 'chapter_clear'
   | 'mg_hit'
   | 'mg_miss'

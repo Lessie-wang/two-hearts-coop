@@ -210,7 +210,7 @@ async function main() {
       s1.p1.z < 14.5 && s1.p1.x > -0.2 && s2.p2.z < 13.5,
       `Expected camera-relative 3D movement from z=15.8, got p1=(${s1.p1.x},${s1.p1.z}) p2=(${s2.p2.x},${s2.p2.z})`
     );
-    assert(s1.intactGlass === 1 && s2.intactGlass === 1, `Expected May Giant Warhammer to shatter warmup glass (2->1), got ${s1.intactGlass}/${s2.intactGlass}`);
+    assert(s1.intactGlass === 2 && s2.intactGlass === 2, `Expected May Giant Warhammer to shatter warmup glass (3->2), got ${s1.intactGlass}/${s2.intactGlass}`);
     assert(
       Math.hypot(s1.camera.p1Eye[0] - s2.camera.p2Eye[0], s1.camera.p1Eye[2] - s2.camera.p2Eye[2]) > 1.5,
       'Expected P1 phone and P2 phone to render distinct independent 3D follow camera viewpoints!'

@@ -372,25 +372,40 @@ export class WorldSync3D {
 
       if (p.kind === 'cracked_glass') {
         const alongZ = p.d > p.w;
-        const frameTop = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.14, 0.18, p.d + 0.14), this.mats.brushedBrass);
-        frameTop.position.y = p.h * 0.5 - 0.09;
-        solidMesh.add(frameTop);
+        const span = alongZ ? p.d : p.w;
+        const brassGeos: THREE.BufferGeometry[] = [];
+        const bTop = new THREE.BoxGeometry(p.w + 0.16, 0.24, p.d + 0.16);
+        brassGeos.push(prepGeoForMerge(bTop, 0, p.h * 0.5 - 0.12, 0));
+        brassGeos.push(prepGeoForMerge(bTop, 0, -p.h * 0.5 + 0.12, 0));
+        bTop.dispose();
+        const bMid = new THREE.BoxGeometry(p.w + 0.12, 0.14, p.d + 0.12);
+        brassGeos.push(prepGeoForMerge(bMid, 0, 0, 0));
+        bMid.dispose();
+        const bSide = new THREE.BoxGeometry(alongZ ? p.w + 0.16 : 0.26, p.h + 0.04, alongZ ? 0.26 : p.d + 0.16);
+        brassGeos.push(prepGeoForMerge(bSide, alongZ ? 0 : -span * 0.5 + 0.1, 0, alongZ ? -span * 0.5 + 0.1 : 0));
+        brassGeos.push(prepGeoForMerge(bSide, alongZ ? 0 : span * 0.5 - 0.1, 0, alongZ ? span * 0.5 - 0.1 : 0));
+        bSide.dispose();
+        const frame = buildMergedStaticMesh(brassGeos, this.mats.brushedBrass);
+        if (frame) solidMesh.add(frame);
 
         const crackGeos: THREE.BufferGeometry[] = [];
         for (const [off, oy, ang, len] of [
-          [-1.4, -0.1, 0.55, 2.3],
-          [0.3, -0.25, -0.48, 2.6],
-          [1.8, 0.15, 0.72, 2.0],
+          [-span * 0.28, -p.h * 0.22, 0.58, 2.5],
+          [span * 0.06, -p.h * 0.14, -0.52, 2.8],
+          [span * 0.28, -p.h * 0.2, 0.72, 2.2],
+          [-span * 0.22, p.h * 0.22, -0.62, 2.7],
+          [span * 0.04, p.h * 0.24, 0.48, 3.0],
+          [span * 0.26, p.h * 0.2, -0.7, 2.4],
         ] as const) {
           const raw = alongZ
-            ? new THREE.BoxGeometry(p.w + 0.05, 0.065, len)
-            : new THREE.BoxGeometry(len, 0.065, p.d + 0.05);
+            ? new THREE.BoxGeometry(p.w + 0.06, 0.075, len)
+            : new THREE.BoxGeometry(len, 0.075, p.d + 0.06);
           crackGeos.push(prepGeoForMerge(raw, alongZ ? 0 : off, oy, alongZ ? off : 0, alongZ ? ang : 0, 0, alongZ ? 0 : ang));
           raw.dispose();
         }
         const cracks = buildMergedStaticMesh(
           crackGeos,
-          new THREE.MeshBasicMaterial({ color: 0xebfcff, transparent: true, opacity: 0.88 })
+          new THREE.MeshBasicMaterial({ color: 0xebfcff, transparent: true, opacity: 0.9 })
         );
         if (cracks) solidMesh.add(cracks);
       }
@@ -685,10 +700,34 @@ export class WorldSync3D {
           transparent: true,
           opacity: 0.38,
           side: THREE.DoubleSide,
+          depthWrite: false,
         })
       );
       disc.position.y = pt.kind === 'exit' ? 1.65 : 1.25;
+      disc.name = 'PortalDisc';
       pg.add(disc);
+
+      if (pt.kind === 'exit') {
+        const glowRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.42, 0.08, 8, 32),
+          new THREE.MeshBasicMaterial({ color: 0xffdf7a, transparent: true, opacity: 0.82 })
+        );
+        glowRing.position.y = 1.65;
+        glowRing.name = 'PortalGlowRing';
+        const orbP1 = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0x4fc3f7 })
+        );
+        orbP1.visible = false;
+        orbP1.name = 'PortalOrbP1';
+        const orbP2 = new THREE.Mesh(
+          new THREE.SphereGeometry(0.28, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xff7eb3 })
+        );
+        orbP2.visible = false;
+        orbP2.name = 'PortalOrbP2';
+        pg.add(glowRing, orbP1, orbP2);
+      }
 
       this.group.add(pg);
       this.portalGroups.set(pt.id, pg);
@@ -1026,6 +1065,34 @@ export class WorldSync3D {
       if (!col.collected) {
         m.position.y = col.y + Math.sin(col.bobPhase) * 0.16;
         m.rotation.y = world.time * 2.4;
+      }
+    }
+
+    const enteredCount = (world.players.p1.portalEntered ? 1 : 0) + (world.players.p2.portalEntered ? 1 : 0);
+    for (const pt of world.portals) {
+      if (pt.kind !== 'exit') continue;
+      const pg = this.portalGroups.get(pt.id);
+      if (!pg) continue;
+      const disc = pg.getObjectByName('PortalDisc') as THREE.Mesh | undefined;
+      if (disc) {
+        const dm = disc.material as THREE.MeshBasicMaterial;
+        dm.opacity = enteredCount === 0 ? 0.38 : enteredCount === 1 ? 0.62 : 0.88;
+      }
+      const glow = pg.getObjectByName('PortalGlowRing');
+      if (glow) glow.rotation.z += dt * (1.2 + enteredCount * 1.4);
+      const orb1 = pg.getObjectByName('PortalOrbP1');
+      if (orb1) {
+        orb1.visible = world.players.p1.portalEntered;
+        if (orb1.visible) {
+          orb1.position.set(Math.cos(world.time * 3.0) * 0.65, 1.65 + Math.sin(world.time * 4.0) * 0.35, Math.sin(world.time * 3.0) * 0.35);
+        }
+      }
+      const orb2 = pg.getObjectByName('PortalOrbP2');
+      if (orb2) {
+        orb2.visible = world.players.p2.portalEntered;
+        if (orb2.visible) {
+          orb2.position.set(Math.cos(world.time * 3.0 + Math.PI) * 0.65, 1.65 + Math.sin(world.time * 4.0 + Math.PI) * 0.35, Math.sin(world.time * 3.0 + Math.PI) * 0.35);
+        }
       }
     }
 

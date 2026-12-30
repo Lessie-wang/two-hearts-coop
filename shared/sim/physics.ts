@@ -374,6 +374,14 @@ export function stepPlayerPhysics(
   dt: number
 ): void {
   player.animTime += dt;
+  if (player.portalEntered) {
+    player.vx = 0;
+    player.vy = 0;
+    player.vz = 0;
+    player.grounded = true;
+    player.dead = false;
+    return;
+  }
   player.camYaw = input.camYaw;
   player.squashX += (1 - player.squashX) * Math.min(1, 14 * dt);
   player.squashY += (1 - player.squashY) * Math.min(1, 14 * dt);
@@ -525,13 +533,17 @@ export function stepPlayerPhysics(
   const prevY = player.y;
   const solids = getActiveSolidBoxes(world);
 
-  // Move X + step-up / ledge-mantle / wall collision
+  // Move X + step-up / ledge-mantle / wall collision (zero ledge-mantle on tall barriers!)
   player.x += player.vx * dt;
   let pb = playerToBox(player);
   for (const s of solids) {
     if (!boxOverlaps(pb, s)) continue;
     const stepDiff = s.maxY - player.y;
-    const maxStepH = s.id.startsWith('pad:') ? 0.55 : player.grounded ? 0.38 : player.vy > -4.0 ? 0.68 : 0;
+    const isBarrier = Boolean(
+      s.platform &&
+        (s.platform.kind === 'cracked_glass' || s.platform.kind === 'gate' || s.platform.kind === 'mag_gate')
+    );
+    const maxStepH = isBarrier ? 0 : s.id.startsWith('pad:') ? 0.55 : player.grounded ? 0.38 : player.vy > -4.0 ? 0.68 : 0;
     if (stepDiff > 0 && stepDiff <= maxStepH) {
       player.y = s.maxY;
       pb = playerToBox(player);
@@ -544,13 +556,17 @@ export function stepPlayerPhysics(
   }
   player.x = clamp(player.x, -world.boundsX + player.radius, world.boundsX - player.radius);
 
-  // Move Z + step-up / ledge-mantle / wall collision
+  // Move Z + step-up / ledge-mantle / wall collision (zero ledge-mantle on tall barriers!)
   player.z += player.vz * dt;
   pb = playerToBox(player);
   for (const s of solids) {
     if (!boxOverlaps(pb, s)) continue;
     const stepDiff = s.maxY - player.y;
-    const maxStepH = s.id.startsWith('pad:') ? 0.55 : player.grounded ? 0.38 : player.vy > -4.0 ? 0.68 : 0;
+    const isBarrier = Boolean(
+      s.platform &&
+        (s.platform.kind === 'cracked_glass' || s.platform.kind === 'gate' || s.platform.kind === 'mag_gate')
+    );
+    const maxStepH = isBarrier ? 0 : s.id.startsWith('pad:') ? 0.55 : player.grounded ? 0.38 : player.vy > -4.0 ? 0.68 : 0;
     if (stepDiff > 0 && stepDiff <= maxStepH) {
       player.y = s.maxY;
       pb = playerToBox(player);
@@ -795,7 +811,7 @@ export function updateHazardsAndPickups(world: WorldState, dt: number): void {
   const p2 = world.players.p2;
   for (let i = 0; i < world.checkpoints.length; i++) {
     const cp = world.checkpoints[i];
-    if (!cp.activatedP1 && !p1.dead && dist2D(p1.x, p1.z, cp.x, cp.z) < 3.6 && Math.abs(p1.y - cp.y) < 2.4) {
+    if (!cp.activatedP1 && !p1.dead && !p1.portalEntered && dist2D(p1.x, p1.z, cp.x, cp.z) < 3.6 && Math.abs(p1.y - cp.y) < 2.4) {
       cp.activatedP1 = true;
       if (i >= highestP1Idx) {
         highestP1Idx = i;
@@ -807,7 +823,7 @@ export function updateHazardsAndPickups(world: WorldState, dt: number): void {
       }
       world.events.push({ type: 'checkpoint', x: cp.x, y: cp.y + 1, z: cp.z, role: 'p1' });
     }
-    if (!cp.activatedP2 && !p2.dead && dist2D(p2.x, p2.z, cp.x, cp.z) < 3.6 && Math.abs(p2.y - cp.y) < 2.4) {
+    if (!cp.activatedP2 && !p2.dead && !p2.portalEntered && dist2D(p2.x, p2.z, cp.x, cp.z) < 3.6 && Math.abs(p2.y - cp.y) < 2.4) {
       cp.activatedP2 = true;
       if (i >= highestP2Idx) {
         highestP2Idx = i;
@@ -831,7 +847,7 @@ export function updateHazardsAndPickups(world: WorldState, dt: number): void {
     c.bobPhase += dt * 3.1;
     if (c.collected) continue;
     for (const p of players) {
-      if (!p.dead && dist3D(p.x, p.y + 0.8, p.z, c.x, c.y, c.z) < 1.35) {
+      if (!p.dead && !p.portalEntered && dist3D(p.x, p.y + 0.8, p.z, c.x, c.y, c.z) < 1.35) {
         c.collected = true;
         if (c.kind === 'star_gear') {
           world.synergyCombos += 1;
@@ -849,7 +865,7 @@ export function updateHazardsAndPickups(world: WorldState, dt: number): void {
     if (sw.cooldown > 0) sw.cooldown = Math.max(0, sw.cooldown - dt);
     if (sw.kind === 'pressure_plate') {
       const pressed =
-        players.some((p) => !p.dead && dist2D(p.x, p.z, sw.x, sw.z) <= sw.radius + 0.35 && Math.abs(p.y - sw.y) < 0.85) ||
+        players.some((p) => !p.dead && !p.portalEntered && dist2D(p.x, p.z, sw.x, sw.z) <= sw.radius + 0.35 && Math.abs(p.y - sw.y) < 0.85) ||
         (world.clone !== null && dist2D(world.clone.x, world.clone.z, sw.x, sw.z) <= sw.radius + 0.45 && Math.abs(world.clone.y - sw.y) < 0.9);
       if (pressed && !sw.active) {
         sw.active = true;
@@ -861,7 +877,7 @@ export function updateHazardsAndPickups(world: WorldState, dt: number): void {
       const padX = sw.launchPadX ?? sw.x + 4.8;
       const padZ = sw.launchPadZ ?? sw.z;
       for (const pl of players) {
-        if (!pl.dead && pl.vy <= 1.5 && dist2D(pl.x, pl.z, padX, padZ) < 1.18 && Math.abs(pl.y - (sw.y + 0.5)) < 0.56) {
+        if (!pl.dead && !pl.portalEntered && pl.vy <= 1.5 && dist2D(pl.x, pl.z, padX, padZ) < 1.18 && Math.abs(pl.y - (sw.y + 0.5)) < 0.56) {
           if (sw.active) {
             // Super-Charged Spring Pad: guided ballistic catapult straight onto the 3.4m upper rafter!
             pl.vx = sw.launchVx ?? 1.2;

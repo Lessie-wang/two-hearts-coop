@@ -151,6 +151,10 @@ export class Particles3D {
       case 'checkpoint':
         this.burst(x, y, z, 24, '#ffd152', 5.8, 3, 1.3);
         break;
+      case 'portal_enter':
+        this.burst(x, y, z, 20, ev.role === 'p1' ? '#4fc3f7' : '#ff7eb3', 6.2, 2.5, 1.35);
+        this.burst(x, y, z, 14, '#5ef2c0', 5.2, 2.0, 1.15);
+        break;
       case 'boss_hit':
         this.burst(x, y, z, 30, '#ff6b4a', 7.8, 10, 1.45);
         break;
