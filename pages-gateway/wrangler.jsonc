@@ -1,0 +1,14 @@
+{
+  "name": "two-hearts-coop",
+  "pages_build_output_dir": "../dist/pages",
+  "compatibility_date": "2026-12-26",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GAME_ROOMS",
+        "class_name": "GameRoom",
+        "script_name": "two-hearts-coop"
+      }
+    ]
+  }
+}

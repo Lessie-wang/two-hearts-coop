@@ -1,0 +1,38 @@
+{
+  "name": "two-hearts-coop",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《双人成旅 · Two Hearts 3D》 — Pixar-diorama Three.js 3D online co-op puzzle platformer on Cloudflare Workers + Durable Objects",
+  "scripts": {
+    "dev:server": "tsx server/index.ts",
+    "dev:client": "vite",
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "build": "vite build && npm run typecheck",
+    "start": "NODE_ENV=production PORT=${PORT:-3000} tsx server/index.ts",
+    "cf:types": "wrangler types",
+    "cf:dev": "vite build && wrangler dev --port 8787",
+    "cf:dry-run": "vite build && wrangler deploy --dry-run",
+    "cf:deploy": "vite build && wrangler deploy && node scripts/deploy_pages_gateway.mjs",
+    "cf:deploy-pages": "vite build && node scripts/deploy_pages_gateway.mjs",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/coop.spec.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "tsx": "^4.19.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^22.10.0",
+    "@types/three": "^0.184.0",
+    "@types/ws": "^8.5.13",
+    "playwright-core": "^1.49.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8",
+    "wrangler": "^4.177.0"
+  }
+}

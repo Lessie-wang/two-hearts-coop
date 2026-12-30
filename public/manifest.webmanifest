@@ -1,0 +1,10 @@
+{
+  "name": "双人成旅 3D · Two Hearts",
+  "short_name": "双人成旅3D",
+  "description": "全3D双人联机协作冒险手游",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1c1411",
+  "theme_color": "#1c1411"
+}
